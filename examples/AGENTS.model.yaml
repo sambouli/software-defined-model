@@ -1,0 +1,66 @@
+# AGENTS.model.yaml — annotated reference example
+#
+# Declares which model an agent should use when working in this repository.
+# Discovered like AGENTS.md: every directory from the project root down to the
+# session's working directory may carry one; deeper directories override
+# shallower ones (accept lists and scalars replace, reject lists union).
+#
+# Everything is optional. Delete what you don't need.
+
+version: 1
+
+# --- selection ---------------------------------------------------------------
+
+# Provider routes, in preference order. Ids are harness-registered routes,
+# NOT endpoints — a repo can never redirect traffic. Omit to accept any
+# provider the harness can currently route to.
+provider:
+  - openbrouter
+  - opencode-go
+
+# Model accept list, in preference order. Three pattern forms:
+#   exact        deepseek-v4-pro
+#   glob         deepseek-v4-*       (* = any run, ? = one char)
+#   regex        /^(kimi-k3|glm-5\.3)$/
+# The harness picks the first catalog model matching this list, walking
+# providers in the order above. Omit to accept all models of the candidate
+# providers.
+model:
+  - deepseek-v4-pro
+  - deepseek-v4-*
+  - /^(kimi-k3|glm-5\.3)$/
+
+# Reject list — always wins over the accept list. Patterns also match full
+# provider/model routes, so you can blacklist a model on one provider only.
+# Rejects UNION down the directory chain: a subdirectory can tighten, never
+# loosen, a parent's blacklist.
+model_reject:
+  - "*-vision-*"
+  - /preview/
+
+# --- parameters --------------------------------------------------------------
+
+# Reasoning effort. Scalar applies to whatever model gets picked; or use a
+# map keyed by model patterns (first match wins, `default` as fallback).
+# Effort the picked model doesn't support is dropped with a warning, never
+# an error.
+reasoning_effort:
+  default: medium
+  deepseek-v4-*: high
+
+# Per-request output cap. The harness clamps to the picked model's limit.
+max_tokens: 32000
+
+# Sampling temperature. Clamped to the provider's accepted range.
+temperature: 0.2
+
+# --- per-harness deltas ------------------------------------------------------
+
+# Merged on top of the base for that harness only, with the same merge rules.
+# Unknown harness ids are ignored, so one file serves every supporting agent.
+# Ids are lowercase CLI names: dsh, claude-code, codex, aider, ...
+harness:
+  dsh:
+    reasoning_effort: high
+  aider:
+    max_tokens: 16000
